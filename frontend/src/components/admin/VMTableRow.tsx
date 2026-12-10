@@ -32,7 +32,8 @@ function VMTableRow({ vm, pendingRequests, owner, expired, node, onNavigate, onU
   const { t } = useTranslation('admin')
   const tc = useTranslation().t
   const ipv4Req = pendingRequests?.find(r => r.type === 'ipv4')
-  const dnsReq = pendingRequests?.find(r => r.type === 'dns')
+  const dnsReqs = pendingRequests?.filter(r => r.type === 'dns') ?? []
+  const dnsNames = vm.dns_aliases?.length ? vm.dns_aliases : vm.dns ? [vm.dns] : []
   const [removingIpv4, setRemovingIpv4] = useState(false)
   const [removingDns, setRemovingDns] = useState(false)
   const [removingFromDB, setRemovingFromDB] = useState(false)
@@ -139,11 +140,16 @@ function VMTableRow({ vm, pendingRequests, owner, expired, node, onNavigate, onU
         <span className="block truncate">{vm.mac ?? <span className="text-neutral-300 dark:text-neutral-600">—</span>}</span>
       </td>
       <td className="px-3 py-2 text-xs border-r border-neutral-100 dark:border-neutral-800 overflow-hidden" onClick={e => e.stopPropagation()}>
-        {dnsReq
-          ? <RequestBadge request={dnsReq} onUpdate={onUpdateRequest} />
-          : vm.dns
+        {dnsReqs.length > 0 && (
+          <div className="flex flex-col gap-1 mb-1">
+            {dnsReqs.map(r => <RequestBadge key={r.id} request={r} onUpdate={onUpdateRequest} />)}
+          </div>
+        )}
+        {dnsNames.length > 0
             ? <span className="flex items-center gap-1">
-                <span className="font-mono text-neutral-500 dark:text-neutral-400">{vm.dns}</span>
+                <span className="flex flex-col min-w-0 font-mono text-neutral-500 dark:text-neutral-400">
+                  {dnsNames.map(d => <span key={d} className="truncate" title={d}>{d}</span>)}
+                </span>
                 <button
                   onClick={async () => { setRemovingDns(true); try { await onRemoveDns(vm.vm_id) } finally { setRemovingDns(false) } }}
                   disabled={removingDns}
@@ -152,7 +158,7 @@ function VMTableRow({ vm, pendingRequests, owner, expired, node, onNavigate, onU
                   {removingDns ? <Loader size={11} className="animate-spin" /> : <X size={11} />}
                 </button>
               </span>
-            : <span className="font-mono text-neutral-300 dark:text-neutral-600">—</span>
+            : dnsReqs.length === 0 && <span className="font-mono text-neutral-300 dark:text-neutral-600">—</span>
         }
       </td>
       <td className="px-3 py-2 overflow-hidden border-r border-neutral-100 dark:border-neutral-800" onClick={e => e.stopPropagation()}>

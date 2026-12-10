@@ -59,11 +59,12 @@ class VmQueryRepo:
         self.db = db
         self._dns_zone = dns_zone
 
-    async def list_cname_targets(self) -> dict[str, str]:
-        """Return a mapping of CNAME target → custom label for the configured zone.
+    async def list_cname_targets(self) -> dict[str, list[str]]:
+        """Return a mapping of CNAME target → custom labels for the configured zone.
 
-        E.g. ``{"wise-cloud.h.lan": "myapp"}`` means there is a CNAME
-        ``myapp.h.lan`` pointing to ``wise-cloud.h.lan``.
+        E.g. ``{"wise-cloud.h.lan": ["myapp", "blog"]}`` means there are CNAMEs
+        ``myapp.h.lan`` and ``blog.h.lan`` pointing to ``wise-cloud.h.lan``.
+        Labels are sorted alphabetically for a stable output.
         """
         if not self._dns_zone:
             return {}
@@ -72,11 +73,13 @@ class VmQueryRepo:
             _pdns_records.c.type == "CNAME",
             _pdns_records.c.name.like(f"%{zone_suffix}"),
         )
-        result: dict[str, str] = {}
+        result: dict[str, list[str]] = {}
         for row in (await self.db.execute(stmt)).mappings().all():
             target = row["content"]
             label = row["name"].removesuffix(zone_suffix)
-            result[target] = label
+            result.setdefault(target, []).append(label)
+        for labels in result.values():
+            labels.sort()
         return result
 
     async def list_user_vms(self, user_id: str) -> list[dict[str, Any]]:

@@ -14,6 +14,7 @@ from fastapi import status as http_status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import AuthCtx, require_charter_signed, require_cotisant
+from app.core.config import get_settings
 from app.core.rate_limit import RateLimiter
 from app.db.core import get_db
 from app.db.repositories.request import RequestRepo
@@ -243,6 +244,18 @@ async def create_request(
                 detail="Ce sous-domaine est réservé.",
             )
     repo = RequestRepo(db)
+    if body.type == "dns":
+        max_labels = get_settings().vm_max_dns_labels
+        if await repo.count_active(vm_id=vm_id, type="dns") >= max_labels:
+            raise HTTPException(
+                status_code=http_status.HTTP_409_CONFLICT,
+                detail=f"Cette VM a déjà atteint la limite de {max_labels} noms DNS.",
+            )
+        if await repo.dns_label_taken(body.dns_label):
+            raise HTTPException(
+                status_code=http_status.HTTP_409_CONFLICT,
+                detail="Ce sous-domaine est déjà utilisé ou demandé.",
+            )
     if body.type == "ipv4" and await repo.exists_active(vm_id=vm_id, type="ipv4"):
         raise HTTPException(
             status_code=http_status.HTTP_409_CONFLICT,

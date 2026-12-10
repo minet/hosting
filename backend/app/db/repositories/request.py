@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.request import Request
@@ -56,6 +56,28 @@ class RequestRepo:
             .where(
                 Request.vm_id == vm_id,
                 Request.type == type,
+                Request.status != "rejected",
+            )
+            .limit(1)
+        )
+        return (await self._db.execute(stmt)).first() is not None
+
+    async def count_active(self, *, vm_id: int, type: str) -> int:
+        """Return the number of non-rejected requests of this type for the VM."""
+        stmt = select(func.count(Request.id)).where(
+            Request.vm_id == vm_id,
+            Request.type == type,
+            Request.status != "rejected",
+        )
+        return int((await self._db.execute(stmt)).scalar_one())
+
+    async def dns_label_taken(self, dns_label: str) -> bool:
+        """Return True if a non-rejected DNS request already uses this label (any VM)."""
+        stmt = (
+            select(Request.id)
+            .where(
+                Request.type == "dns",
+                Request.dns_label == dns_label,
                 Request.status != "rejected",
             )
             .limit(1)

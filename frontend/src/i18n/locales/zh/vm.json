@@ -130,7 +130,7 @@
     "dnsName": "DNS 名称",
     "alreadyHasIpv4": "此虚拟机已有 IPv4 地址。",
     "ipv4Pending": "IPv4 申请正在处理中。",
-    "dnsPending": "DNS 申请正在处理中。",
+    "dnsLimitReached": "该虚拟机已达到 {{max}} 个 DNS 名称的上限（包括处理中的申请）。",
     "subdomain": "期望的子域名",
     "ipv4Desc": "公共 IPv4 地址将由 MiNET 团队在您申请后手动分配。"
   },

@@ -71,6 +71,7 @@ class Settings(BaseSettings):
     admin_create_max_ram_gb: int = Field(default=20, alias="ADMIN_CREATE_MAX_RAM_GB")
     admin_create_max_disk_gb: int = Field(default=100, alias="ADMIN_CREATE_MAX_DISK_GB")
     vm_max_shared_users: int = Field(default=5, alias="VM_MAX_SHARED_USERS")
+    vm_max_dns_labels: int = Field(default=4, alias="VM_MAX_DNS_LABELS")
     vm_auto_assign_ipv4: bool = Field(default=False, alias="VM_AUTO_ASSIGN_IPV4")
     vm_ipv4_subnets: str | None = Field(default=None, alias="VM_IPV4_SUBNETS")
     vm_ipv4_gateway_hosts: str = Field(default="1", alias="VM_IPV4_GATEWAY_HOSTS")

@@ -21,7 +21,7 @@ from app.services.auth.keycloak_admin import fetch_keycloak_username_async
 from app.services.wordgen import vm_dns_label
 
 # ── Global CNAME cache with TTL ──────────────────────────────────────
-_cname_cache: dict[str, str] | None = None
+_cname_cache: dict[str, list[str]] | None = None
 _cname_fetched_at: float = 0.0
 _CNAME_TTL: float = 60.0  # seconds
 _cname_lock = asyncio.Lock()
@@ -44,7 +44,7 @@ class VmQueryService:
         self.repo = repo
         self.settings = settings
 
-    async def _get_cname_map(self) -> dict[str, str]:
+    async def _get_cname_map(self) -> dict[str, list[str]]:
         """Return CNAME targets from a global in-process cache (TTL-based)."""
         global _cname_cache, _cname_fetched_at
         now = time.monotonic()
@@ -219,15 +219,23 @@ class VmQueryService:
         }
         return {"usage": usage, "limits": limits, "remaining": remaining}
 
-    def _resolve_dns(self, vm_id: int, cname_map: dict[str, str]) -> str | None:
+    def _resolve_dns_aliases(self, vm_id: int, cname_map: dict[str, list[str]]) -> list[str]:
+        """Return every custom FQDN (CNAME) pointing to the VM, sorted."""
+        dns_zone = self.settings.dns_zone.rstrip(".")
+        if not dns_zone:
+            return []
+        default_fqdn = f"{vm_dns_label(vm_id)}.{dns_zone}"
+        return [f"{label}.{dns_zone}" for label in cname_map.get(default_fqdn, [])]
+
+    def _resolve_dns(self, vm_id: int, cname_map: dict[str, list[str]]) -> str | None:
+        """Return the VM's primary FQDN: first custom alias, else the default name."""
         dns_zone = self.settings.dns_zone.rstrip(".")
         if not dns_zone:
             return None
-        default_fqdn = f"{vm_dns_label(vm_id)}.{dns_zone}"
-        custom_label = cname_map.get(default_fqdn)
-        if custom_label:
-            return f"{custom_label}.{dns_zone}"
-        return default_fqdn
+        aliases = self._resolve_dns_aliases(vm_id, cname_map)
+        if aliases:
+            return aliases[0]
+        return f"{vm_dns_label(vm_id)}.{dns_zone}"
 
     async def _rows_to_list(self, rows: list[dict[str, Any]]) -> dict[str, Any]:
         """
@@ -253,6 +261,7 @@ class VmQueryService:
                 "mac": row["mac"],
                 "owner_id": row.get("owner_id"),
                 "dns": self._resolve_dns(row["vm_id"], cname_map),
+                "dns_aliases": self._resolve_dns_aliases(row["vm_id"], cname_map),
             }
             for row in rows
         ]
@@ -291,6 +300,7 @@ class VmQueryService:
             "username": row.get("username") if role in ("owner", "admin") else None,
             "ssh_public_key": row.get("ssh_public_key") if role in ("owner", "admin") else None,
             "dns": self._resolve_dns(row["vm_id"], cname_map),
+            "dns_aliases": self._resolve_dns_aliases(row["vm_id"], cname_map),
             "pending_changes": row.get("pending_changes"),
         }
 
