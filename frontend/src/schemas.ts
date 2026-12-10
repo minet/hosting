@@ -87,6 +87,7 @@ export const VMListItemSchema = z.object({
   mac: z.string().nullable().optional(),
   owner_id: z.string().nullable().optional(),
   dns: z.string().nullable().optional(),
+  dns_aliases: z.array(z.string()).optional(),
 })
 
 export const VMListSchema = z.object({

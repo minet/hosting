@@ -79,7 +79,11 @@ export default function VMInfoCard({ vm, status, loadingAction, running, isOwner
         <div className="min-w-0">
           <p className="text-[9px] font-semibold uppercase tracking-widest text-neutral-400 dark:text-neutral-500">Template</p>
         </div>
-        <p className="text-[11px] font-mono font-semibold text-neutral-700 dark:text-neutral-200 leading-tight truncate col-span-1 min-w-0">{vmFqdn(vm)}</p>
+        <div className="col-span-1 min-w-0">
+          {(vm.dns_aliases?.length ? vm.dns_aliases : [vmFqdn(vm)]).map(fqdn => (
+            <p key={fqdn} className="text-[11px] font-mono font-semibold text-neutral-700 dark:text-neutral-200 leading-tight truncate" title={fqdn}>{fqdn}</p>
+          ))}
+        </div>
         <p className="text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 truncate min-w-0">{vm.template.name}</p>
 
         <div className="min-w-0">

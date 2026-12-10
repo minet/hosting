@@ -17,6 +17,7 @@ export interface AdminVM {
   mac: string | null
   owner_id: string | null
   dns: string | null
+  dns_aliases?: string[]
 }
 
 export function useAdminVMs() {

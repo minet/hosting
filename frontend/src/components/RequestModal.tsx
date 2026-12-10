@@ -1,5 +1,6 @@
 import { RotateCcw, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { MAX_DNS_LABELS } from '../validation'
 
 type Request = { id: number; type: string; dns_label: string | null; status: string; created_at: string }
 
@@ -20,8 +21,8 @@ export default function RequestModal({ vmNetwork, requests, reqType, setReqType,
   const { t } = useTranslation('vm')
   const tc = useTranslation().t
   const hasActiveIpv4 = vmNetwork?.ipv4 !== null || requests.some(r => r.type === 'ipv4' && r.status !== 'rejected')
-  const hasActiveDns = requests.some(r => r.type === 'dns' && r.status !== 'rejected')
-  const canRequest = (reqType === 'ipv4' && !hasActiveIpv4) || (reqType === 'dns' && !hasActiveDns)
+  const activeDnsCount = requests.filter(r => r.type === 'dns' && r.status !== 'rejected').length
+  const canRequest = (reqType === 'ipv4' && !hasActiveIpv4) || (reqType === 'dns' && activeDnsCount < MAX_DNS_LABELS)
 
   function handleRetry(r: Request) {
     setReqType(r.type as 'ipv4' | 'dns')
@@ -82,13 +83,16 @@ export default function RequestModal({ vmNetwork, requests, reqType, setReqType,
             <p className="text-xs text-amber-600 bg-amber-50 dark:bg-amber-950 border border-amber-100 dark:border-amber-800 rounded-lg px-3 py-2">
               {reqType === 'ipv4'
                 ? vmNetwork?.ipv4 ? t('request.alreadyHasIpv4') : t('request.ipv4Pending')
-                : t('request.dnsPending')}
+                : t('request.dnsLimitReached', { max: MAX_DNS_LABELS })}
             </p>
           )}
 
           {canRequest && reqType === 'dns' && (
             <div className="flex flex-col gap-1">
-              <label className="text-[10px] font-semibold uppercase tracking-widest text-neutral-400 dark:text-neutral-500">{t('request.subdomain')}</label>
+              <div className="flex items-baseline justify-between">
+                <label className="text-[10px] font-semibold uppercase tracking-widest text-neutral-400 dark:text-neutral-500">{t('request.subdomain')}</label>
+                <span className="text-[10px] text-neutral-400 dark:text-neutral-500">{activeDnsCount} / {MAX_DNS_LABELS}</span>
+              </div>
               <div className={`flex items-center border rounded-md overflow-hidden focus-within:ring-1 ${reqDnsError ? 'border-red-300 dark:border-red-700 focus-within:ring-red-300' : 'border-neutral-200 dark:border-neutral-700 focus-within:ring-blue-300'}`}>
                 <input
                   autoFocus

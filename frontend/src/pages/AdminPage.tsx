@@ -131,7 +131,7 @@ export default function AdminPage() {
     if (debouncedFilters.ipv4 && !(vm.ipv4 ?? '').includes(debouncedFilters.ipv4)) return false
     if (debouncedFilters.ipv6 && !(vm.ipv6 ?? '').includes(debouncedFilters.ipv6)) return false
     if (debouncedFilters.mac && !(vm.mac ?? '').toLowerCase().includes(debouncedFilters.mac.toLowerCase())) return false
-    if (debouncedFilters.dns && !(vm.dns ?? '').toLowerCase().includes(debouncedFilters.dns.toLowerCase())) return false
+    if (debouncedFilters.dns && ![vm.dns, ...(vm.dns_aliases ?? [])].some(d => (d ?? '').toLowerCase().includes(debouncedFilters.dns.toLowerCase()))) return false
     if (debouncedFilters.owner) {
       const ownerFilter = debouncedFilters.owner.toLowerCase()
       const known = vm.owner_id ? userLookup.get(vm.owner_id) : undefined

@@ -94,6 +94,7 @@ class VMListItemResponse(BaseModel):
     mac: str | None
     owner_id: str | None = None
     dns: str | None = None
+    dns_aliases: list[str] = Field(default_factory=list)
 
 
 class VMListResponse(BaseModel):
@@ -117,6 +118,7 @@ class VMDetailResponse(BaseModel):
     username: str | None = None
     ssh_public_key: str | None = None
     dns: str | None = None
+    dns_aliases: list[str] = Field(default_factory=list)
     pending_changes: list[str] | None = None
 
 

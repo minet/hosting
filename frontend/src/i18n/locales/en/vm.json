@@ -130,7 +130,7 @@
     "dnsName": "DNS name",
     "alreadyHasIpv4": "This VM already has an IPv4 address.",
     "ipv4Pending": "An IPv4 request is already pending.",
-    "dnsPending": "A DNS request is already pending.",
+    "dnsLimitReached": "This VM has already reached the limit of {{max}} DNS names (pending requests included).",
     "subdomain": "Desired subdomain",
     "ipv4Desc": "A public IPv4 address will be manually assigned by the MiNET team following your request."
   },
